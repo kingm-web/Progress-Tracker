@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Class Progress Tracker</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #f4f4f9;
+            color: #333;
+            display: flex;
+            justify-content: flex-start;
+            align-items: center;
+            flex-direction: column;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .top-bar-container {
+            width: 100%;
+            max-width: 800px;
+            margin-bottom: 30px;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 40px;
+            background-color: #e0e0e0;
+            border-radius: 8px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            background-color: #5a5d91;
+            transition: width 1s linear;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #fff;
+            font-weight: bold;
+            font-size: 1.2em;
+        }
+
+        #progress-text {
+            position: absolute;
+            width: 100%;
+            text-align: center;
+            font-weight: bold;
+            color: #333;
+            top: 50%;
+            transform: translateY(-50%);
+            z-index: 1;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 600px;
+            background-color: #fff;
+            padding: 40px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            text-align: center;
+        }
+
+        h1 {
+            color: #4a4e69;
+            margin-bottom: 20px;
+            cursor: pointer;
+        }
+
+        /* Collapsible Menu Styles */
+        #toggle-btn {
+            background-color: #79a1a1;
+            color: #fff;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+            margin-bottom: 20px;
+        }
+
+        #toggle-btn:hover {
+            background-color: #648282;
+        }
+
+        #input-form-content {
+            overflow: hidden;
+            max-height: 500px; /* Adjust as needed */
+            transition: max-height 0.4s ease-out;
+            margin-bottom: 20px;
+        }
+
+        #input-form-content.collapsed {
+            max-height: 0;
+            margin-bottom: 0;
+        }
+
+        .input-form {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+        }
+
+        label {
+            margin-bottom: 5px;
+            font-weight: 600;
+        }
+
+        input[type="number"] {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+        }
+
+        button.control-btn {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+        }
+
+        #start-btn {
+            background-color: #79a1a1;
+            color: #fff;
+        }
+
+        #start-btn:hover {
+            background-color: #648282;
+        }
+
+        #stop-btn {
+            background-color: #e76f51;
+            color: #fff;
+        }
+
+        #stop-btn:hover {
+            background-color: #d15843;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="top-bar-container">
+        <div class="progress-bar">
+            <div class="progress-bar-fill" id="progress-fill"></div>
+            <div id="progress-text">0%</div>
+        </div>
+    </div>
+
+    <div class="container">
+        <h1 id="page-title" contenteditable="true">Class Progress Tracker</h1>
+        
+        <button id="toggle-btn">Show Settings</button>
+        
+        <div id="input-form-content" class="collapsed">
+            <div class="input-form">
+                <div class="input-group">
+                    <label for="start-percent">Starting Percentage (%)</label>
+                    <input type="number" id="start-percent" value="25" min="0" max="100">
+                </div>
+                <div class="input-group">
+                    <label for="goal-percent">Goal Percentage (%)</label>
+                    <input type="number" id="goal-percent" value="75" min="0" max="100">
+                </div>
+                <div class="input-group">
+                    <label for="time-minutes">Time (minutes)</label>
+                    <input type="number" id="time-minutes" value="35" min="1">
+                </div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <button id="start-btn" class="control-btn">Start</button>
+            <button id="stop-btn" class="control-btn" disabled>Stop</button>
+        </div>
+    </div>
+
+    <script>
+        let intervalId;
+
+        const startBtn = document.getElementById('start-btn');
+        const stopBtn = document.getElementById('stop-btn');
+        const toggleBtn = document.getElementById('toggle-btn');
+        const inputFormContent = document.getElementById('input-form-content');
+        
+        const startInput = document.getElementById('start-percent');
+        const goalInput = document.getElementById('goal-percent');
+        const timeInput = document.getElementById('time-minutes');
+        
+        const progressBarFill = document.getElementById('progress-fill');
+        const progressText = document.getElementById('progress-text');
+
+        // Event listeners
+        startBtn.addEventListener('click', startProgressBar);
+        stopBtn.addEventListener('click', stopProgressBar);
+        toggleBtn.addEventListener('click', toggleInputForm);
+
+        function toggleInputForm() {
+            inputFormContent.classList.toggle('collapsed');
+            if (inputFormContent.classList.contains('collapsed')) {
+                toggleBtn.textContent = 'Show Settings';
+            } else {
+                toggleBtn.textContent = 'Hide Settings';
+            }
+        }
+
+        function startProgressBar() {
+            // Get user inputs and convert to numbers
+            const startPercentage = parseFloat(startInput.value);
+            const goalPercentage = parseFloat(goalInput.value);
+            const timeInMinutes = parseFloat(timeInput.value);
+
+            // Basic validation
+            if (isNaN(startPercentage) || isNaN(goalPercentage) || isNaN(timeInMinutes) || timeInMinutes <= 0) {
+                alert('Please enter valid numbers for all fields.');
+                return;
+            }
+            if (startPercentage < 0 || startPercentage > 100 || goalPercentage < 0 || goalPercentage > 100) {
+                alert('Percentages must be between 0 and 100.');
+                return;
+            }
+            if (startPercentage > goalPercentage) {
+                alert('The starting percentage cannot be greater than the goal percentage.');
+                return;
+            }
+
+            // Disable Start button and enable Stop button
+            startBtn.disabled = true;
+            stopBtn.disabled = false;
+            toggleBtn.disabled = true;
+
+            // Calculate progress and duration
+            const totalTimeInSeconds = timeInMinutes * 60;
+            const percentageDifference = goalPercentage - startPercentage;
+            const updateInterval = 1000; // Update every second
+            const percentagePerSecond = percentageDifference / totalTimeInSeconds;
+
+            let currentPercentage = startPercentage;
+
+            // Set initial state
+            progressBarFill.style.width = `${currentPercentage}%`;
+            progressText.textContent = `${Math.round(currentPercentage)}%`;
+            progressBarFill.style.transition = `width ${updateInterval / 1000}s linear`;
+
+            // Start the timer and progress
+            intervalId = setInterval(() => {
+                currentPercentage += percentagePerSecond;
+
+                // Stop the timer if the goal is reached
+                if (currentPercentage >= goalPercentage) {
+                    currentPercentage = goalPercentage;
+                    stopProgressBar();
+                }
+
+                progressBarFill.style.width = `${currentPercentage}%`;
+                progressText.textContent = `${Math.round(currentPercentage)}%`;
+            }, updateInterval);
+        }
+
+        function stopProgressBar() {
+            clearInterval(intervalId);
+            startBtn.disabled = false;
+            stopBtn.disabled = true;
+            toggleBtn.disabled = false;
+        }
+
+        // Initialize progress bar and text to the starting value on page load
+        document.addEventListener('DOMContentLoaded', () => {
+            const initialPercentage = parseFloat(startInput.value);
+            progressBarFill.style.width = `${initialPercentage}%`;
+            progressText.textContent = `${initialPercentage}%`;
+            
+            // Set initial state of collapsible menu to collapsed
+            toggleInputForm();
+        });
+    </script>
+
+</body>
+</html>
